@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# 在「看不到系统总线」的命名空间里运行 wine。
+#
+# 为什么需要它（2026-12-06 实测）：
+#   wine 的 mountmgr.sys 在启动 prefix 时会同时做两件事：
+#     1) 主线程处理 MOUNTMGR 的 IOCTL（持有 device_section 临界区）
+#     2) udisks2 线程接收 D-Bus 系统总线的属性变更信号（bluez / UPower /
+#        NetworkManager / udisks2 都在刷事件）
+#   两者互相等待 -> device_section 锁反转死锁，线程 100% 占满 CPU，
+#   prefix 的「启动完成」事件永远不置位。
+#   于是 wineboot 卡在 anon_pipe_read，任何 wine 程序（含 AutoCAD）
+#   都停在启动阶段，界面就永远显示「正在初始化」。
+#
+#   把 /run/dbus 用空 tmpfs 遮住后，mountmgr 连不上系统总线，
+#   退化为只按 dosdevices 建卷，不再有那条死锁路径。
+#   Windows 程序本身不使用 Linux 系统总线，遮住没有副作用。
+#
+# 用法：wine-nobus <wine 可执行文件及其参数...>
+#   例：wine-nobus /path/to/wine explorer /desktop=X,1600x1000 acad.exe
+
+set -u
+
+if [ "$#" -eq 0 ]; then
+    echo "用法: wine-nobus <command> [args...]" >&2
+    exit 2
+fi
+
+if unshare -Ur -m true 2>/dev/null; then
+    exec unshare -Ur -m sh -c 'mount -t tmpfs none /run/dbus 2>/dev/null || true; exec "$@"' sh "$@"
+fi
+
+# 用户命名空间被禁用时退回普通方式（会重新暴露死锁，但至少能跑）
+exec "$@"

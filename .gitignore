@@ -1,0 +1,54 @@
+# 媒体与安装介质（体积大，不入库）
+Setup/
+Setup.exe
+*.adix
+*.7z
+*.sfx.exe
+
+# wine prefix 产物
+prefixes/
+*.reg
+*.reg.bak-*
+system.reg
+system.reg.bak-*
+
+# 安装日志
+*.log
+logs/
+
+# AutoCAD / Adobe 配置与缓存
+*.dwt
+*.dwg
+*.bak
+*.bak-*
+acad.err
+acad.lsp
+acaddoc.lsp
+bigfont.ini
+bigfont.ini.bak-*
+
+# 字体文件（体积大）
+*.ttc
+*.ttf
+*.otf
+*.shx
+*.fon
+
+# 破解件 —— 本仓库明确不分发任何破解内容
+Crack/
+*crack*
+*keygen*
+*.nfo
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# 临时文件
+*.tmp
+*.bak
+.DS_Store
