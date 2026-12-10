@@ -1,7 +1,7 @@
-# AutoCAD 2025 on Linux（经 Neutron / wine）
+# AutoCAD 2025 / 2026 on Linux（经 Neutron / wine）
 
 在 **Arch Linux** 上用 [Neutron](https://github.com/Nico-LaFoucate/neutron) 提供的打补丁版 wine
-运行 **AutoCAD 2025 简体中文版**的完整记录：安装过程、踩过的坑、以及可复现的修复脚本。
+运行 **AutoCAD 2025 与 2026 简体中文版**的完整记录：安装过程、踩过的坑、以及可复现的修复脚本。
 
 > 本仓库只记录**我自己在自己机器上验证过的**流程与结论。
 > 所有命令、报错、判据都来自本机实测日志（`docs/` 目录里的排障记录）。
@@ -9,8 +9,44 @@
 
 ---
 
+## AutoCAD 2026（新增）
+
+完整记录、命令、日志与内存实测见 **[docs/autocad-2026.md](docs/autocad-2026.md)**。
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 安装 | ✅ | ODIS 25.1.60.0，简体中文；需跳过 CER Service（MSI 1627 回滚） |
+| 启动 | ✅ | `neutron programs launch`，带 `.dwg` 启动稳定 |
+| 许可服务 | ✅ | AdskLicensing 15.1.0.12339，HTTP 在 `127.0.0.1:37757` |
+| 账号登录 | ⚠️ | 认证页的登录按钮走 `clic://`，宿主浏览器接不了；用 AutoCAD 内嵌 WebView2 |
+| 起始页 | ⚠️ | WebView2，内存占用大；建议带图纸启动 |
+| GPU | ✅ | DXVK 选中 NVIDIA GTX 1650；空闲约 363 MiB 显存 |
+| 打印/云/3D | ❌ | 未验证 |
+
+```bash
+# 安装
+./scripts/install-autocad2026.sh \
+  --prefix "$HOME/.local/share/neutron/prefixes/autocad2026" \
+  --media  "/path/to/CAD2026 V60/Setup"
+
+# 启动（默认开 Drawing1，避开起始页）
+./scripts/launch-autocad2026.sh
+
+# 自检 / 认证页 / 可选内存上限
+./scripts/launch-autocad2026.sh --check
+./scripts/launch-autocad2026.sh --signin
+AUTOCAD2026_LIMIT=1 ./scripts/launch-autocad2026.sh
+```
+
+2026 最重要的一条：**不要用宿主浏览器完成认证**。页面能打开，但
+“使用 Autodesk ID 登录”会调 `clic://`，只有 AutoCAD 的内嵌 WebView2 能接。
+`--signin` 只负责查看页面，不承诺完成登录。
+
+---
+
 ## 目录
 
+- [AutoCAD 2026（新增）](#autocad-2026新增)
 - [效果与现状](#效果与现状)
 - [环境](#环境)
 - [快速开始](#快速开始)
@@ -517,6 +553,8 @@ or equal to 2.0.5.
 |---|---|---|
 | `scripts/launch-autocad2025.sh` | 启动器：虚拟桌面 + 路径转换 + nobus + 许可检查 | `launch-autocad2025.sh [--no-frame\|--signin\|--check] [图纸]` |
 | `scripts/install-autocad2025.sh` | 用官方离线介质装 AutoCAD 2025 | `install-autocad2025.sh --prefix <p> --media <Setup 目录>` |
+| `scripts/launch-autocad2026.sh` | 2026 启动器：Neutron 程序模式 + 默认开图 + 可选 8G 上限 | `launch-autocad2026.sh [--check\|--signin\|--limit\|--start-page] [图纸]` |
+| `scripts/install-autocad2026.sh` | 2026 安装器：建 prefix、跳过 CER、跑 Setup.exe --silent | `install-autocad2026.sh --prefix <p> --media <Setup 目录>` |
 | `scripts/fix-wine-cjk.sh` | 装 Noto CJK，让 `Fonts\Replacements` 第一顺位真实存在 | `fix-wine-cjk.sh <prefix>...` |
 | `scripts/fix-wine-fonts.sh` | 从宿主 Windows 分区同步整库字体、重建 Fonts 键 | `fix-wine-fonts.sh --dry-run <prefix>...` |
 | `scripts/fix-cad-bigfont.sh` | 补 AutoCAD 期望的大字体文件名 + 配 `bigfont.ini` + 族名式字体文件 | `fix-cad-bigfont.sh [prefix]` |

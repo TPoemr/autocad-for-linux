@@ -4,6 +4,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [autocad-2026.md](autocad-2026.md) | **AutoCAD 2026 完整记录**：CER 1627、DDA 下载卡死、Neutron 程序启动、内存实测、许可端口 37757、`clic://` 认证限制 |
 | [00-environment.md](00-environment.md) | 实测环境、Neutron 部署布局、安装介质结构、磁盘占用 |
 | [troubleshooting.md](troubleshooting.md) | 逐日排障记录：三套映射表、SHX 大字体、wineserver 回写、mountmgr 死锁 |
 
