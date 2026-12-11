@@ -499,10 +499,52 @@ err:   dcomp:own_bridge_device ... on adapter L"NVIDIA GeForce GTX 1650"
 | 打印/出图 | ❌ | 未验证 |
 | 云功能/账号同步 | ❌ | 未验证 |
 | 3D 压力测试 | ❌ | 未验证 |
-| 图形区中文 SHX | ❌ | 未验证；可复用 2025 的 `fix-cad-bigfont.sh`，但 2026 字体目录不同，需重跑 |
+| 图形区中文 SHX | ❌ | 2026 实测仍会 `?`；`fix-cad-bigfont.sh` 已在 2026 上验证文件层，但表格文字仍缺字形 |
+| ViewCube 黑块 | ✅ | 自定义 Heidi 驱动加载失败导致 AutoCAD 禁用硬件加速；见下方修复 |
 | 长时间稳定性 | ⚠️ | 目前只做了启动/开图/内存采样 |
 | X11 | ❌ | 未验证；Neutron 主要面向 Wayland |
 | 起始页 | ⚠️ | 可用但重；建议直接开图 |
+
+### ViewCube 黑块 / 硬件加速被禁用
+
+**症状**
+
+- 右上角 ViewCube 区域是黑块，但**点击仍能切换视图**
+- 右下角提示：「已禁用硬件加速 — 图形调节器检测到问题并已禁用硬件加速」
+- 有时同时弹「Heidi 模块加载错误 - `...\Drv\\acaddm17.hdi`」
+
+**根因**
+
+HKCU 的 `3DGS Configuration` 里存着：
+
+```text
+CustomHeidiDriver     = acaddm17.hdi
+CustomHeidiDriverPath = C:\Program Files\Autodesk\AutoCAD 2026\Drv\
+```
+
+路径自带结尾 `\`，AutoCAD 再拼一个 `\`，得到 `Drv\\acaddm17.hdi`。Wine 在这条路径下
+把依赖搜索目录算错，`heidi17.dll`、`Effects11.dll`、`OGS*.dll`、`AcPal.dll` 全部
+not found。AutoCAD 因此记录 `FailureStatus=1` / `ProblemState=5` 并**禁用硬件加速**；
+ViewCube 是硬件渲染的子表面，于是只剩黑底。
+
+**修复**
+
+先完全退出 AutoCAD，再运行：
+
+```bash
+./scripts/fix-cad-viewcube-accel.sh ~/.local/share/neutron/prefixes/autocad2026
+```
+
+脚本会备份 `user.reg` / `system.reg`，然后删除：
+
+- 三处 `CustomHeidiDriver` / `CustomHeidiDriverPath`
+- `FailureStatus` / `ProblemState`
+- `3DGS Configuration\Certification` 子树（让 AutoCAD 重新认证）
+
+重启后：不再弹 Heidi 错误、ViewCube 正常显示、硬件加速保持开启（2026-12-12 实测）。
+
+> 这只是去掉“自定义 Heidi 驱动”这个可选设置；如果需要它，先从备份恢复注册表。
+> 若只修路径（去掉结尾 `\`）而不清认证/失败状态，AutoCAD 仍会走降级路径，黑块不消失。
 
 ---
 

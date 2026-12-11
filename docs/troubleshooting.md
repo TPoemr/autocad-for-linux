@@ -271,6 +271,7 @@ c /dev/ntsync 0666 root root - 10:262
 | `acad.exe "x.dwt"` 被静默忽略 | `.dwt` 不是普通图纸参数 | 用 `/t` |
 | 起始页（WebView2）必黑，`exit_code=34` | Chromium 合成网页要 DirectComposition 交换链，DXVK 的 dxgi 未实现 | 别让起始页出现：带图纸启动或 `/t` |
 | 2026：文件对话框不出现 / 对话框字体错乱 | `NEUTRON_ROLE_GATE=1`（默认）扣住还没有 xdg role 的对话框 surface | 启动时 `export NEUTRON_ROLE_GATE=0`；两处 `FixedProfile\General Configuration` 的 `FileDialog=1` |
+| 2026：ViewCube 黑块但能点击 / 提示“已禁用硬件加速” | 自定义 Heidi 驱动路径带结尾 `\`，拼接成 `Drv\\acaddm17.hdi`，依赖加载失败，AutoCAD 记录 FailureStatus/ProblemState 并禁用加速 | 退出 AutoCAD 后运行 `scripts/fix-cad-viewcube-accel.sh <prefix>`，重启 |
 | 安装器报 `cannot find the FreeType font library` | 缺 freetype2 / lib32-freetype | `pacman -S freetype2 lib32-freetype` |
 
 ---
