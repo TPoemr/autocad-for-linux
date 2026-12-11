@@ -270,6 +270,7 @@ c /dev/ntsync 0666 root root - 10:262
 | 窗口开了但中间一大块黑 | wine 不翻译 argv 里的路径，AutoCAD 把 `/home/...` 解析成 `C:\home\...`，打不开文件就静默退回起始页 | 启动脚本的 `to_win()` 转成 `Z:\...` |
 | `acad.exe "x.dwt"` 被静默忽略 | `.dwt` 不是普通图纸参数 | 用 `/t` |
 | 起始页（WebView2）必黑，`exit_code=34` | Chromium 合成网页要 DirectComposition 交换链，DXVK 的 dxgi 未实现 | 别让起始页出现：带图纸启动或 `/t` |
+| 2026：文件对话框不出现 / 对话框字体错乱 | `NEUTRON_ROLE_GATE=1`（默认）扣住还没有 xdg role 的对话框 surface | 启动时 `export NEUTRON_ROLE_GATE=0`；两处 `FixedProfile\General Configuration` 的 `FileDialog=1` |
 | 安装器报 `cannot find the FreeType font library` | 缺 freetype2 / lib32-freetype | `pacman -S freetype2 lib32-freetype` |
 
 ---

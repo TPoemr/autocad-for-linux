@@ -190,6 +190,10 @@ if (( limit )) && (( ${AUTOCAD2026_SCOPED:-0} == 0 )) && command -v systemd-run 
 fi
 
 export NEUTRON_WAYLAND_APP_ID="$app_id"
+# Wayland 下对话框字体错乱 / 文件对话框不出现：ROLE_GATE=1 会把还没有 xdg role
+# 的对话框 surface 扣住。设为 0 后对话框正常出现，字体也恢复正常（2026-12-11 实测）。
+# 需要对比时可显式 NEUTRON_ROLE_GATE=1 覆盖。
+export NEUTRON_ROLE_GATE="${NEUTRON_ROLE_GATE:-0}"
 if (( ${AUTOCAD2026_SCOPED:-0} == 1 )); then
     # scope 内：launch 返回后继续等 acad.exe 退出，保持 cgroup 存活
     "$neutron_bin" programs launch --prefix "$prefix" --log "$program_id" "${files[@]}"

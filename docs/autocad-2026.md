@@ -35,6 +35,7 @@
 | 安装 | ✅ | Autodesk 官方 ODIS 离线介质，25.1.60.0，简体中文 |
 | 启动 | ✅ | 可直接带 `.dwg` 启动，窗口/Ribbon/命令行/绘图区正常 |
 | 界面中文 | ✅ | 起始页、Ribbon、对话框均为简体中文 |
+| 文件对话框 / 对话框字体 | ✅ | `NEUTRON_ROLE_GATE=0`；Wayland 下对话框不再被无角色 surface 扣住，字体随之正常（2026-12-11 实测） |
 | 许可服务 | ✅ | AdskLicensing 15.1.0.12339 在 prefix 内运行；HTTP 服务在 `127.0.0.1:37757` |
 | 账号登录 | ⚠️ | 认证页由 WebView2 承载；宿主浏览器能打开页面，但 `clic://` 回调只有内嵌 WebView2 能接 |
 | 图形加速 | ✅ | DXVK 选中 NVIDIA GTX 1650；D3D/DirectComposition 走独显 |
@@ -312,6 +313,35 @@ Windows 路径转换由 `neutron programs launch` 完成，本机日志确认：
 acad.exe ... Z:\home\<user>\文档\Drawing1.dwg
 ```
 
+### Wayland 对话框字体与文件对话框
+
+2026 在 Wayland 下有两个看似无关、实则同根的问题：
+
+- 文件对话框不出现（命令行提示代替了对话框）
+- 对话框字体错乱 / 缺字
+
+根因都是 `NEUTRON_ROLE_GATE=1`（默认）会把**还没有拿到 xdg role** 的对话框
+surface 扣住，对话框永远不成为真正的顶层窗口。启动时设：
+
+```bash
+export NEUTRON_ROLE_GATE=0
+neutron programs launch --prefix "$PREFIX" --log "AutoCAD 2026"
+```
+
+对话框就会正常出现，字体也随之恢复（实测 2026-12-11）。本仓库的
+`launch-autocad2026.sh` 已默认导出该值，可用 `NEUTRON_ROLE_GATE=1` 覆盖。
+
+另外，`FileDialog` 必须在两处 HKCU 都为 `1`，否则 AutoCAD 仍走命令行提示：
+
+```text
+HKCU\Software\Autodesk\AutoCAD\R25.1\ACAD-9101:804\FixedProfile\General Configuration
+HKCU\Software\AppDataLow\Software\Autodesk\AutoCAD\R25.1\CoreUser\<CoreUserID>\FixedProfile\General Configuration
+```
+
+`<CoreUserID>` 是本机生成的 GUID；用 `grep -a 'FileDialog' user.reg` 定位即可。
+
+> 这只修“对话框/界面字体”。图形区 SHX 大字体（`scbig.shx`）仍是另一条链路，见 §10。
+
 ### `.desktop` 与 app_id
 
 Neutron 生成的菜单项在
@@ -483,6 +513,7 @@ err:   dcomp:own_bridge_device ... on adapter L"NVIDIA GeForce GTX 1650"
 | 安装到 CER 后整体回滚，`Error Code 1627` | CER 服务在 Wine 下装服务失败 | 删 `acadprivate` 的 `pkg.cer.xml` 依赖 |
 | `Installer.exe` 停在 `Preparing...`，`DownloadManager` 速度为 0 | 已安装的 ODIS 在下载 DDA-Core | 改用临时 DDA Installer，或让 `Setup.exe` 的 DDA 子进程跑完 |
 | 起始页中间黑块 | WebView2/DirectComposition 问题 | 直接带 `.dwg` 启动；不要用 `--disable-gpu` |
+| 文件对话框不出现 / 对话框字体错乱 | `NEUTRON_ROLE_GATE=1` 扣住无 xdg role 的对话框 surface | 启动时 `export NEUTRON_ROLE_GATE=0`；两处 `FixedProfile` 的 `FileDialog=1` |
 | 认证页点登录弹“无可用应用” | `clic://` 没有 Linux handler | 用 AutoCAD 内嵌 WebView2 登录 |
 | 许可服务 36677 连不上 | 2026 端口不是 36677 | 从日志读实际端口（本机 37757） |
 | 6G 后 CAD 被杀 | cgroup 硬上限 | 改 6G high / 8G max，或不限制并保证内存 |
